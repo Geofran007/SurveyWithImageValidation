@@ -1,0 +1,14 @@
+# Ignorar todas las imágenes
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.tiff
+*.bmp
+*.webp
+*.heic
+
+# Ignorar carpetas específicas
+backend-python/venv/
+pgadmin-data/
+postgres-data/

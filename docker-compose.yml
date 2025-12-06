@@ -1,0 +1,71 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: postgres_container
+    restart: always
+    environment:
+      POSTGRES_USER: adminpostgres
+      POSTGRES_PASSWORD: admin123
+      POSTGRES_DB: survey
+    volumes:
+      - ./postgres-data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d/
+    ports:
+      - "5432:5432"
+    networks:
+      - backend
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: pgadmin_container
+    restart: always
+    environment:
+      PGADMIN_DEFAULT_EMAIL: addministrador@admin.com
+      PGADMIN_DEFAULT_PASSWORD: Admin123
+
+    volumes:
+    - ./pgadmin-data:/var/lib/pgadmin
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    networks:
+      - backend
+      
+  microservicio-guardar:
+    build:
+      context: .
+      dockerfile: dockerfile_spring
+    container_name: microservicio-guardar
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/survey
+      SPRING_DATASOURCE_USERNAME: adminpostgres
+      SPRING_DATASOURCE_PASSWORD: admin123
+      APP_UPLOAD_DIR: /app/imagenes-guardadas
+      APP_VALIDACION_URL_BASE: http://microservicio-validar:8000/check-image/
+    volumes:
+      - ./backend-python/modelo:/app/modelo  
+      - ./backend-python/imagenes-guardadas:/app/imagenes-guardadas  
+    networks:
+      - backend
+  
+  microservicio-validar:
+    build:
+      context: .
+      dockerfile: dockerfile_python
+    container_name: microservicio-validar
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres  
+    volumes:
+      - ./backend-python/imagenes-guardadas:/app/imagenes-guardadas
+    networks:
+      - backend 
+
+networks:
+  backend:
